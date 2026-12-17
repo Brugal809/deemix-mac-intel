@@ -1,0 +1,56 @@
+
+name: Deemix Mac Intel
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  HUSKY: 0
+  MACOSX_DEPLOYMENT_TARGET: "12.0"
+
+jobs:
+  build:
+    runs-on: macos-15-intel
+
+    steps:
+      - name: Descargar codigo fuente
+        uses: actions/checkout@v4
+        with:
+          repository: bambanah/deemix
+          ref: deemix-gui@0.5.3
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Preparar Python
+        run: |
+          python -m pip install --upgrade pip setuptools
+          echo "PYTHON=$(which python)" >> "$GITHUB_ENV"
+
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+
+      - name: Preparar Electron
+        run: pnpm --filter=deemix-gui exec pnpm electron-rebuild
+
+      - name: Compilar Deemix Intel
+        run: pnpm make
+
+      - name: Guardar aplicacion
+        uses: actions/upload-artifact@v4
+        with:
+          name: Deemix-Mac-Intel-0.5.3
+          path: packages/gui/out/make/zip/darwin/x64/*.zip
+          if-no-files-found: error
